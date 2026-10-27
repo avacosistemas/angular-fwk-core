@@ -153,6 +153,7 @@ export class GoogleMapsAddressService {
     let adminAreaLevel1 = '';
     let adminAreaLevel2 = '';
     let postalCode = '';
+    let postalCodeSuffix = '';
 
     for (const c of components) {
       const types: string[] = c.types || [];
@@ -170,6 +171,19 @@ export class GoogleMapsAddressService {
         adminAreaLevel1 = c.long_name;
       } else if (types.includes('postal_code')) {
         postalCode = c.long_name;
+      } else if (types.includes('postal_code_suffix')) {
+        postalCodeSuffix = c.long_name;
+      }
+    }
+
+    if (postalCodeSuffix && postalCode && !postalCode.includes(postalCodeSuffix)) {
+      postalCode = `${postalCode}${postalCodeSuffix}`;
+    }
+
+    if (result.formatted_address) {
+      const cpaMatch = result.formatted_address.match(/\b([A-Za-z]\d{4}[A-Za-z]{3})\b/);
+      if (cpaMatch && cpaMatch[1]) {
+        postalCode = cpaMatch[1].toUpperCase();
       }
     }
 
