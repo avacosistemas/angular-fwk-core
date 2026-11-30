@@ -23,6 +23,7 @@ import { FilterService, FILTER_TYPE } from '../filter-service/filter.service';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AutocompleteOptions, DatepickerOptions, DisclaimerOptions, FloatOptions, PickListOptions, SelectOptions } from '../../model/dynamic-form/dynamic-field-options.interface';
+import { formatImageBase64 } from '../../utils/image-utils';
 
 export interface FieldControlApi {
   field: DynamicField<any>;
@@ -284,6 +285,9 @@ export class FormService {
     if (field.controlType === CONTROL_TYPE.Checkbox && field.value == null) {
       field.value = false;
     }
+    if (field.controlType === CONTROL_TYPE.ImageCropper && field.value != null) {
+      field.value = formatImageBase64(field.value);
+    }
     if (field.value && typeof field.value === 'string') {
       if (field.controlType === CONTROL_TYPE.DateRead) {
         field.value = format(parseISO(field.value), 'P', { locale: es });
@@ -467,6 +471,10 @@ export class FormService {
 
         if (element.controlType === CONTROL_TYPE.Number && (value != null && value !== '')) {
           cleanedEntity[element.key] = Number(value);
+        }
+
+        if (element.controlType === CONTROL_TYPE.ImageCropper && value != null && value !== '') {
+          cleanedEntity[element.key] = formatImageBase64(value) ?? value;
         }
 
         if (element.id && cleanedEntity.id === undefined) {

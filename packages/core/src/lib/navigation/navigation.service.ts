@@ -139,13 +139,13 @@ export class NavigationService {
         const crudDefs = await this.loadAllCrudDefs();
         this._allCrudDefs = crudDefs;
 
-        const defaultTitle = this.i18nService.getDictionary('fwk')?.translate?.('menu_principal') || 'Menú Principal';
+        const defaultTitle = this.i18nService.getDictionary('fwk')?.translate?.('menu_principal') || 'Menú General';
         const menuPrincipalGroup: ExtendedNavigationItem = {
-            id: 'menu-principal',
+            id: 'menu-general',
             title: defaultTitle,
             type: 'group',
             children: [],
-            order: 0
+            order: -1
         };
 
         const collapsibleMenus = new Map<string, ExtendedNavigationItem>();
@@ -157,7 +157,7 @@ export class NavigationService {
                 type: groupDef.type || 'collapsable',
                 icon: groupDef.icon,
                 children: [],
-                order: (groupDef as any).order
+                order: (groupDef as any).order !== undefined ? (groupDef as any).order : 1
             });
         });
 

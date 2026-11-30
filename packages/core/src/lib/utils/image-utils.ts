@@ -40,14 +40,37 @@ export function formatImageSrc(image: any): string | null {
     if (trimmed === '') {
       return null;
     }
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/') || trimmed.startsWith('data:image')) {
+    if (trimmed.startsWith('data:image')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/9j/')) {
+      return 'data:image/jpeg;base64,' + trimmed;
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
       return trimmed;
     }
     if (trimmed.startsWith('iVBORw0KGgo')) {
       return 'data:image/png;base64,' + trimmed;
     }
+    if (trimmed.startsWith('R0lGOD')) {
+      return 'data:image/gif;base64,' + trimmed;
+    }
+    if (trimmed.startsWith('UklGR')) {
+      return 'data:image/webp;base64,' + trimmed;
+    }
     return 'data:image/jpeg;base64,' + trimmed;
   }
 
   return null;
+}
+
+export function formatImageBase64(image: any): string | null {
+  const src = formatImageSrc(image);
+  if (!src) {
+    return null;
+  }
+  if (src.startsWith('data:image') && src.includes(',')) {
+    return src.split(',')[1];
+  }
+  return src;
 }

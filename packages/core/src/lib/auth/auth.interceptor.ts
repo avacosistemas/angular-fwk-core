@@ -10,6 +10,9 @@ import { I18nService } from '../services/i18n-service/i18n.service';
 import { FWK_CONFIG } from '../model/fwk-config';
 
 export const authInterceptor = (req: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> => {
+    if (req.method === 'POST' && req.url.endsWith('.json')) {
+        req = req.clone({ method: 'GET' });
+    }
     const authService = inject(AbstractAuthService);
     const notificationService = inject(NotificationService);
     const i18nService = inject(I18nService);

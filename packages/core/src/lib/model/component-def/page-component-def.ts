@@ -8,4 +8,5 @@ export interface PageComponentDef extends ComponentDef {
     backButton?: boolean;
     urlHelp?: string;
     subtitleKey?: string;
+    hideHeader?: boolean;
 }

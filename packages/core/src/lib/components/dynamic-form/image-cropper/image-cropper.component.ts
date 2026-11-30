@@ -9,7 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ImageCropperModule, ImageCroppedEvent, ImageTransform } from 'ngx-image-cropper';
 import { DynamicFieldFormComponent } from '../dynamic-field-form/dynamic-field-form.component';
 import { TranslatePipe } from '../../../pipe/translate.pipe';
-import { formatImageSrc } from '../../../utils/image-utils';
+import { formatImageSrc, formatImageBase64 } from '../../../utils/image-utils';
 import { GenericHttpService } from '../../../services/generic-http-service/generic-http.service';
 import { DialogService } from '../../../services/dialog-service/dialog.service';
 import { I18nService } from '../../../services/i18n-service/i18n.service';
@@ -67,6 +67,13 @@ export class ImageCropperComponent extends DynamicFieldFormComponent<string> {
         this.croppedImage = formatImageSrc(value) || '';
         if (this.croppedImage) {
             this.hasInitialImage = true;
+        }
+        if (value != null && (typeof value !== 'string' || value.startsWith('data:image'))) {
+            const base64 = formatImageBase64(value);
+            if (base64 !== null) {
+                this._value = base64;
+                queueMicrotask(() => this.onChange(base64));
+            }
         }
         this.cdr.markForCheck();
     }
@@ -139,13 +146,10 @@ export class ImageCropperComponent extends DynamicFieldFormComponent<string> {
         
         if (this.tempCroppedImage) {
             this.croppedImage = this.tempCroppedImage;
-            
-            let valueToEmit = this.croppedImage;
-            if (this.croppedImage && this.croppedImage.startsWith('data:image')) {
-                valueToEmit = this.croppedImage.split(',')[1];
-            }
-            
-            this.onChange(valueToEmit as string);
+
+            const valueToEmit = formatImageBase64(this.croppedImage) || '';
+
+            this.onChange(valueToEmit);
             this.onTouch();
         }
         

@@ -36,6 +36,12 @@ export class CrudDef extends ComponentDef {
     csvExportFileName: string,
     ws?: string
   };
+  bulkDownload?: {
+    ws: WsDef;
+    title: string;
+    icon?: string;
+    minSelection?: number;
+  };
   exportFile?: {
     ws: string;
     fileName?: string;
