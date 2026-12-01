@@ -12,6 +12,7 @@ export interface BaseFieldOptions {
     removeUrl?: string;
     removeWs?: any;
     removeEndpoint?: string;
+    sendOnlyIfModified?: boolean;
 }
 
 export interface TextboxOptions extends BaseFieldOptions {

@@ -22,6 +22,7 @@ import { I18nService } from '../../services/i18n-service/i18n.service';
 import { FwkConfig, FWK_CONFIG } from '../../model/fwk-config';
 import { DynamicField } from '../../model/dynamic-form/dynamic-field';
 import { DynamicFieldBehavior } from '../../model/dynamic-form/dynamic-field-behavior';
+import { FormService } from '../../services/dynamic-form/form.service';
 import { I18n } from '../../model/i18n';
 import { ActionDefService } from '../../services/action-def-service/action-def.service';
 import { TranslatePipe } from '../../pipe/translate.pipe';
@@ -86,6 +87,7 @@ export class LegacyCrudWrapperComponent implements OnInit, OnDestroy {
   private _actionDefService = inject(ActionDefService);
   private _dialogService = inject(DialogService);
   private _clusterContextService = inject(ClusterContextService);
+  private _formService = inject(FormService);
   private _fwkConfig = inject<FwkConfig>(FWK_CONFIG);
   private destroy$ = new Subject<void>();
 
@@ -492,6 +494,18 @@ export class LegacyCrudWrapperComponent implements OnInit, OnDestroy {
       const row = { ...this.contactEntity };
       row.id = row.idContact;
       updatedEntity = { ...row, ...formValues };
+    }
+
+    if (subForm && this.formFields?.length) {
+      const leafFields = this._formService.flattenFields(this.formFields);
+      leafFields.forEach(field => {
+        if (field.options?.sendOnlyIfModified) {
+          const control = subForm.get(field.key);
+          if (control && !control.dirty) {
+            updatedEntity[field.key] = null;
+          }
+        }
+      });
     }
 
     let url = def.ws?.url || (this._fwkConfig.apiBaseUrl! + 'admin/personas');

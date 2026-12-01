@@ -1,6 +1,6 @@
 {
   "name": "fwk-core-monorepo",
-  "version": "1.0.55",
+  "version": "1.0.56",
   "private": true,
   "description": "Monorepo for @avacosistemas/core — AVACO Admin Framework",
   "workspaces": [
