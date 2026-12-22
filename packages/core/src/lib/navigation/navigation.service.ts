@@ -1,10 +1,11 @@
 import { Inject, Injectable, inject } from '@angular/core';
-import { from, Observable, ReplaySubject, of } from 'rxjs';
-import { filter, switchMap, tap } from 'rxjs/operators';
+import { HttpClient } from '@angular/common/http';
+import { from, lastValueFrom, Observable, ReplaySubject, of } from 'rxjs';
+import { catchError, filter } from 'rxjs/operators';
 import { NavigationEnd, Router } from '@angular/router';
 import { FwkNavigationItem, FwkNavigationService } from '../layout/infrastructure/components/navigation';
 import { CrudDef } from '../model/component-def/crud-def';
-import { Navigation, NavigationGroup } from './navigation.types';
+import { ExternalNavigationItem, Navigation, NavigationGroup } from './navigation.types';
 import { FWK_CRUD_MODULES_LOADER, FWK_NAVIGATION_GROUPS } from './navigation.tokens';
 import { AbstractAuthService } from '../auth/abstract-auth.service';
 import { I18nService } from '../services/i18n-service/i18n.service';
@@ -14,15 +15,22 @@ interface ExtendedNavigationItem extends FwkNavigationItem {
     order?: number;
 }
 
+interface CachedExternalMenu {
+    endpoint: string;
+    items: ExternalNavigationItem[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
     private _navigation: ReplaySubject<Navigation> = new ReplaySubject<Navigation>(1);
     private fwkConfig = inject<FwkConfig>(FWK_CONFIG, { optional: true });
+    private httpClient = inject(HttpClient);
 
     private _allCrudDefs: CrudDef[] = [];
     private _currentNavigation: Navigation | null = null;
     private _routerSubscription: any;
     private _loadingPromise: Promise<Navigation> | null = null;
+    private _wasAuthenticated = false;
 
     constructor(
         @Inject(FWK_CRUD_MODULES_LOADER) private crudModulesLoader: any,
@@ -32,9 +40,14 @@ export class NavigationService {
         private _fwkNavigationService: FwkNavigationService,
         private i18nService: I18nService,
     ) {
-        this.authService.authenticated$.subscribe(() => {
+        this.authService.authenticated$.subscribe((isAuthenticated) => {
             this._currentNavigation = null;
             this._loadingPromise = null;
+
+            if (this._wasAuthenticated && !isAuthenticated) {
+                this.clearExternalMenuCache();
+            }
+            this._wasAuthenticated = isAuthenticated;
         });
     }
 
@@ -80,10 +93,107 @@ export class NavigationService {
         return from(this._loadingPromise);
     }
 
-    refresh(): void {
+    refresh(forceExternalReload: boolean = false): void {
+        if (forceExternalReload) {
+            this.clearExternalMenuCache();
+        }
         this._currentNavigation = null;
         this._loadingPromise = null;
         this.get().subscribe();
+    }
+
+    public clearExternalMenuCache(): void {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                localStorage.removeItem(this.getExternalMenuStorageKey());
+            }
+        } catch (e) {
+            console.warn('[NavigationService] No se pudo limpiar caché de Accesos Externos:', e);
+        }
+    }
+
+    private getExternalMenuStorageKey(): string {
+        return `${this.fwkConfig?.appId || 'app'}_accesoExternoMenu`;
+    }
+
+    private readExternalMenuCache(endpointUrl: string): ExternalNavigationItem[] | null {
+        try {
+            if (typeof localStorage === 'undefined') {
+                return null;
+            }
+            const raw = localStorage.getItem(this.getExternalMenuStorageKey());
+            if (!raw) {
+                return null;
+            }
+            const parsed: CachedExternalMenu = JSON.parse(raw);
+            if (parsed && parsed.endpoint === endpointUrl && Array.isArray(parsed.items)) {
+                return parsed.items;
+            }
+            return null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    private saveExternalMenuCache(endpointUrl: string, items: ExternalNavigationItem[]): void {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const payload: CachedExternalMenu = { endpoint: endpointUrl, items };
+                localStorage.setItem(this.getExternalMenuStorageKey(), JSON.stringify(payload));
+            }
+        } catch (e) {
+            console.warn('[NavigationService] No se pudo guardar caché de Accesos Externos:', e);
+        }
+    }
+
+    private async loadExternalNavigationItems(): Promise<ExternalNavigationItem[]> {
+        const endpointUrl = this.fwkConfig?.accesoExternoMenu?.trim();
+        if (!endpointUrl) {
+            return [];
+        }
+
+        const cached = this.readExternalMenuCache(endpointUrl);
+        if (cached !== null) {
+            return cached;
+        }
+
+        const response = await lastValueFrom(
+            this.httpClient.get<any>(endpointUrl).pipe(
+                catchError(error => {
+                    console.warn('[NavigationService] No se pudieron cargar los Accesos Externos:', error);
+                    return of(null);
+                })
+            )
+        );
+
+        if (response === null) {
+            return [];
+        }
+
+        const rawItems = response && response.data !== undefined ? response.data : response;
+        if (!Array.isArray(rawItems)) {
+            return [];
+        }
+
+        const validItems: ExternalNavigationItem[] = rawItems
+            .filter((item: any) => item && item.label && item.url)
+            .map((item: any) => ({
+                id: item.id,
+                label: String(item.label),
+                url: String(item.url),
+                icon: item.icon ?? null
+            }));
+
+        this.saveExternalMenuCache(endpointUrl, validItems);
+        return validItems;
+    }
+
+    private normalizeExternalUrl(url: string): string {
+        const trimmed = url.trim();
+        if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+            return trimmed;
+        }
+        return `https://${trimmed}`;
     }
 
     private async loadAllCrudDefs(): Promise<CrudDef[]> {
@@ -136,7 +246,10 @@ export class NavigationService {
     };
 
     private async buildDynamicNavigation(): Promise<FwkNavigationItem[]> {
-        const crudDefs = await this.loadAllCrudDefs();
+        const [crudDefs, externalItems] = await Promise.all([
+            this.loadAllCrudDefs(),
+            this.loadExternalNavigationItems()
+        ]);
         this._allCrudDefs = crudDefs;
 
         const defaultTitle = this.i18nService.getDictionary('fwk')?.translate?.('menu_principal') || 'Menú General';
@@ -282,6 +395,27 @@ export class NavigationService {
         if (menuPrincipalGroup.children && menuPrincipalGroup.children.length > 0) {
             menuPrincipalGroup.children.sort(this.sortNavigationItems);
             rootItems.push(menuPrincipalGroup);
+        }
+
+        if (externalItems.length > 0) {
+            const groupId = 'accesos-externos';
+            const externalGroup: ExtendedNavigationItem = {
+                id: groupId,
+                title: 'Accesos Externos',
+                type: 'collapsable',
+                icon: 'heroicons_outline:arrow-top-right-on-square',
+                order: 999,
+                children: externalItems.map((item, index) => ({
+                    id: `${groupId}.${item.id ?? index}`,
+                    title: item.label,
+                    type: 'basic',
+                    icon: item.icon || 'heroicons_outline:link',
+                    link: this.normalizeExternalUrl(item.url),
+                    externalLink: true,
+                    target: '_blank'
+                }))
+            };
+            rootItems.push(externalGroup);
         }
 
         const hasNavigableItems = (items: ExtendedNavigationItem[]): boolean => {

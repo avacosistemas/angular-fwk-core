@@ -16,3 +16,10 @@ export interface NavigationGroup extends FwkNavigationItem {
     children?: FwkNavigationItem[];
     order?: number;
 }
+
+export interface ExternalNavigationItem {
+    id?: number | string;
+    label: string;
+    url: string;
+    icon?: string | null;
+}

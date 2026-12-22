@@ -151,6 +151,7 @@ export interface FwkConfig {
     appId?: string;
     apiBaseUrl?: string;
     siteInstitucionalUrl?: string;
+    accesoExternoMenu?: string | null;
     production?: boolean;
     security?: boolean;
     dummyServices?: boolean;

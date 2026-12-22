@@ -501,6 +501,7 @@ export class AuthService implements AbstractAuthService {
     private clearLocalStorageAndState(): void {
         localStorage.removeItem(this.TOKEN_KEY);
         localStorage.removeItem(this.USER_DATA_KEY);
+        localStorage.removeItem((this._fwkConfig.appId || 'app') + '_accesoExternoMenu');
         this._authenticated.next(false);
         this._userService.user = { id: '', name: '', email: '' };
         this._userPermissions.clear();
