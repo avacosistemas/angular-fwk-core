@@ -6,7 +6,6 @@ import { NavigationEnd, Router } from '@angular/router';
 import { FwkNavigationItem, FwkNavigationService } from '../layout/infrastructure/components/navigation';
 import { CrudDef } from '../model/component-def/crud-def';
 import { ExternalNavigationItem, Navigation, NavigationGroup } from './navigation.types';
-import { FWK_CRUD_MODULES_LOADER, FWK_NAVIGATION_GROUPS } from './navigation.tokens';
 import { AbstractAuthService } from '../auth/abstract-auth.service';
 import { I18nService } from '../services/i18n-service/i18n.service';
 import { FWK_CONFIG, FwkConfig } from '../model/fwk-config';
@@ -31,6 +30,7 @@ export class NavigationService {
     private _routerSubscription: any;
     private _loadingPromise: Promise<Navigation> | null = null;
     private _wasAuthenticated = false;
+    private _externalMenuCache: CachedExternalMenu | null = null;
 
     constructor(
         @Inject(FWK_CRUD_MODULES_LOADER) private crudModulesLoader: any,
@@ -44,7 +44,7 @@ export class NavigationService {
             this._currentNavigation = null;
             this._loadingPromise = null;
 
-            if (this._wasAuthenticated && !isAuthenticated) {
+            if (!isAuthenticated || !this._wasAuthenticated) {
                 this.clearExternalMenuCache();
             }
             this._wasAuthenticated = isAuthenticated;
@@ -103,47 +103,18 @@ export class NavigationService {
     }
 
     public clearExternalMenuCache(): void {
-        try {
-            if (typeof localStorage !== 'undefined') {
-                localStorage.removeItem(this.getExternalMenuStorageKey());
-            }
-        } catch (e) {
-            console.warn('[NavigationService] No se pudo limpiar caché de Accesos Externos:', e);
-        }
-    }
-
-    private getExternalMenuStorageKey(): string {
-        return `${this.fwkConfig?.appId || 'app'}_accesoExternoMenu`;
+        this._externalMenuCache = null;
     }
 
     private readExternalMenuCache(endpointUrl: string): ExternalNavigationItem[] | null {
-        try {
-            if (typeof localStorage === 'undefined') {
-                return null;
-            }
-            const raw = localStorage.getItem(this.getExternalMenuStorageKey());
-            if (!raw) {
-                return null;
-            }
-            const parsed: CachedExternalMenu = JSON.parse(raw);
-            if (parsed && parsed.endpoint === endpointUrl && Array.isArray(parsed.items)) {
-                return parsed.items;
-            }
-            return null;
-        } catch (e) {
-            return null;
+        if (this._externalMenuCache && this._externalMenuCache.endpoint === endpointUrl) {
+            return this._externalMenuCache.items;
         }
+        return null;
     }
 
     private saveExternalMenuCache(endpointUrl: string, items: ExternalNavigationItem[]): void {
-        try {
-            if (typeof localStorage !== 'undefined') {
-                const payload: CachedExternalMenu = { endpoint: endpointUrl, items };
-                localStorage.setItem(this.getExternalMenuStorageKey(), JSON.stringify(payload));
-            }
-        } catch (e) {
-            console.warn('[NavigationService] No se pudo guardar caché de Accesos Externos:', e);
-        }
+        this._externalMenuCache = { endpoint: endpointUrl, items };
     }
 
     private async loadExternalNavigationItems(): Promise<ExternalNavigationItem[]> {
