@@ -34,6 +34,7 @@ export class PickListComponent extends AbstractComponent implements ControlValue
     @Input() icon?: string;
     @Input() showSelectAll: boolean = true;
     @Input() loading: boolean = false;
+    @Input() readonly: boolean = false;
     @Input() fallback?: string;
     
     @Input() errorMessage: string | null = null; 
@@ -128,7 +129,7 @@ export class PickListComponent extends AbstractComponent implements ControlValue
     }
 
     toggleFromItem(item: any): void {
-        if (this.isDisabled) return;
+        if (this.isDisabled || this.readonly) return;
         if (this.isFromSelected(item)) {
             this.fromDataSelected = this.fromDataSelected.filter(s => !this.compareFn(s, item));
         } else {
@@ -143,7 +144,7 @@ export class PickListComponent extends AbstractComponent implements ControlValue
     }
 
     toggleToItem(item: any): void {
-        if (this.isDisabled) return;
+        if (this.isDisabled || this.readonly) return;
         if (this.isToSelected(item)) {
             this.toDataSelected = this.toDataSelected.filter(s => !this.compareFn(s, item));
         } else {
@@ -179,6 +180,7 @@ export class PickListComponent extends AbstractComponent implements ControlValue
     }
 
     transferTo(): void {
+        if (this.isDisabled || this.readonly) return;
         this.selectedItems = [...this.selectedItems, ...this.fromDataSelected];
         this.fromDataSelected = [];
         this.updateLists();
@@ -186,6 +188,7 @@ export class PickListComponent extends AbstractComponent implements ControlValue
     }
 
     transferFrom(): void {
+        if (this.isDisabled || this.readonly) return;
         const toTransferIds = new Set(this.toDataSelected.map(item => this.getItemId(item)));
         this.selectedItems = this.selectedItems.filter(item => !toTransferIds.has(this.getItemId(item)));
         this.toDataSelected = [];
@@ -194,6 +197,7 @@ export class PickListComponent extends AbstractComponent implements ControlValue
     }
 
     transferToAll(): void {
+        if (this.isDisabled || this.readonly) return;
         this.selectedItems = Array.from(this._masterAllItemsMap.values());
         this.fromDataSelected = [];
         this.updateLists();
@@ -201,6 +205,7 @@ export class PickListComponent extends AbstractComponent implements ControlValue
     }
 
     transferFromAll(): void {
+        if (this.isDisabled || this.readonly) return;
         this.selectedItems = [];
         this.toDataSelected = [];
         this.updateLists();

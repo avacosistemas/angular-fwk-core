@@ -6,6 +6,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { FwkNavigationItem, FwkNavigationService } from '../layout/infrastructure/components/navigation';
 import { CrudDef } from '../model/component-def/crud-def';
 import { ExternalNavigationItem, Navigation, NavigationGroup } from './navigation.types';
+import { FWK_CRUD_MODULES_LOADER, FWK_NAVIGATION_GROUPS } from './navigation.tokens';
 import { AbstractAuthService } from '../auth/abstract-auth.service';
 import { I18nService } from '../services/i18n-service/i18n.service';
 import { FWK_CONFIG, FwkConfig } from '../model/fwk-config';

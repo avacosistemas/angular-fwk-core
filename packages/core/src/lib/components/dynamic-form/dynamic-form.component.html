@@ -76,6 +76,7 @@
                 [titleTo]="field.options?.titleTo" [allItems]="field.options?.fromData"
                 [icon]="field.options?.icon"
                 [fallback]="field.options?.['fallback']"
+                [readonly]="!!field.readonly"
                 [showSelectAll]="field.options?.showSelectAll !== false && field.options?.hideSelectAll !== true"
                 [errorMessage]="(form.get(field.key)?.invalid && form.get(field.key)?.touched) ? getMessageErrorValidation(field) : null">
             </fwk-pick-list>

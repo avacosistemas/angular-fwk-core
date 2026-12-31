@@ -317,6 +317,10 @@ export class SearchComponent extends AbstractComponent implements OnInit, AfterV
     }
 
     return this.fieldsOptions.some(field => {
+      if (field.controlType === 'hidden' || field.options?.hidden) {
+        return false;
+      }
+
       const value = this.entity[field.key];
 
       if (field.controlType === 'checkbox') {
@@ -371,6 +375,10 @@ export class SearchComponent extends AbstractComponent implements OnInit, AfterV
     });
 
     this.activeFilterCount = this.fields.reduce((count, field) => {
+      if (field.controlType === 'hidden' || field.options?.hidden) {
+        return count;
+      }
+
       const value = this.entity[field.key];
 
       if (transferTargets.has(field.key)) {

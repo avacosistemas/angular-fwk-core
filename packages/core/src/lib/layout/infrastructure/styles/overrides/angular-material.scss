@@ -1410,3 +1410,15 @@ textarea.mat-mdc-input-element {
         color: var(--fwk-bg-default) !important;
     }
 }
+
+/* -------------------------------------------------------------------------- */
+/*  @ Expansion panel
+/* -------------------------------------------------------------------------- */
+.mat-expansion-panel-header {
+    --mat-expansion-header-indicator-color: var(--fwk-text-default);
+
+    .mat-expansion-indicator::after {
+        color: var(--fwk-text-default) !important;
+        border-color: var(--fwk-text-default) !important;
+    }
+}

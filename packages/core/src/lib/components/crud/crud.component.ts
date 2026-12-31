@@ -289,6 +289,9 @@ export class CrudComponent extends AbstractCrudComponent<any, any> implements On
   private displayCrudModal(data: any, modalName: string): void {
     if (data) {
       data.funcName = (data.funcName || '') + modalName;
+      if (!data.i18n) {
+        data.i18n = this.i18nComponent || this.crudDef?.i18n;
+      }
       const dialogRef = this.dialog.open(CrudModalComponent, {
         width: this.crudDef.dialogConfig?.width || '320px',
         panelClass: 'control-mat-dialog',
@@ -424,7 +427,8 @@ export class CrudComponent extends AbstractCrudComponent<any, any> implements On
             });
         },
         formDef: this.localStorageService.clone(action.formDef),
-        funcName: this.crudDef.name ?? ''
+        funcName: this.crudDef.name ?? '',
+        i18n: this.i18nComponent || this.crudDef?.i18n
       }
     });
   }

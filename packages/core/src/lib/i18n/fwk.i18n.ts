@@ -286,6 +286,7 @@ export const FWK_I18N_DEF = {
     btn_confirm: 'Confirmar',
     btn_cancel: 'Cancelar',
     modal_add_title: 'Nuevo registro',
+    modal_add_entity_title: 'Alta de {0}',
     modal_button_cancel: 'Cancelar',
     modal_button_close: 'Cerrar',
     modal_button_confirm: 'Confirmar',
@@ -312,7 +313,9 @@ export const FWK_I18N_DEF = {
     modal_delete_message_single: '¿Estás seguro de que deseas eliminar este registro?',
     modal_delete_title: 'Confirmar Eliminación',
     modal_edit_title: 'Editar registro',
+    modal_edit_entity_title: 'Editar {0}',
     modal_view_title: 'Detalle del registro',
+    modal_view_entity_title: 'Detalle de {0}',
 
     // --- Modales: Específicos de Contenido ---
     grid_modal_default_title: 'Detalles',

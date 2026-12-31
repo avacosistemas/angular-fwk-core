@@ -339,10 +339,77 @@ export class CrudModalComponent extends AbstractComponent implements OnInit, Aft
     this.notificationService.notifyError(finalMsg);
   }
 
+  private singularizeSpanish(label: string): string {
+    const trimmed = label.trim();
+    if (!trimmed || trimmed.includes(' ')) {
+      return trimmed;
+    }
+    if (/ciones$/i.test(trimmed)) {
+      return trimmed.replace(/ciones$/i, 'ción');
+    }
+    if (/siones$/i.test(trimmed)) {
+      return trimmed.replace(/siones$/i, 'sión');
+    }
+    if (/ces$/i.test(trimmed) && trimmed.length > 4) {
+      return trimmed.replace(/ces$/i, 'z');
+    }
+    if (/(?:[lrndj])es$/i.test(trimmed) && trimmed.length > 4) {
+      return trimmed.slice(0, -2);
+    }
+    if (/[aeiouáéíóú]s$/i.test(trimmed) && trimmed.length > 3) {
+      return trimmed.slice(0, -1);
+    }
+    return trimmed;
+  }
+
+  private getEntityI18nWords(): Record<string, string> | undefined {
+    return (
+      this.data?.i18n?.words ||
+      this.data?.crud?.i18nComponent?.words ||
+      this.data?.crud?.crudDef?.i18n?.words
+    );
+  }
+
+  private getEntityDisplayName(): string | null {
+    const words = this.getEntityI18nWords();
+    if (!words) {
+      return null;
+    }
+    if (words['entity_name']) {
+      return String(words['entity_name']).trim();
+    }
+    if (words['page_title']) {
+      return this.singularizeSpanish(String(words['page_title']));
+    }
+    return null;
+  }
+
   get titleLabel(): string {
     if (this.formDef?.title) { return this.formDef.title; }
-    if (this.isAdd) { return this.translate('modal_add_title'); }
-    if (this._isEdit) { return this.translate('modal_edit_title'); }
+
+    const words = this.getEntityI18nWords();
+    const entityName = this.getEntityDisplayName();
+
+    if (this.isAdd) {
+      if (words?.['modal_add_title']) { return words['modal_add_title']; }
+      if (entityName) {
+        return this.translate('modal_add_entity_title').replace('{0}', entityName);
+      }
+      return this.translate('modal_add_title');
+    }
+
+    if (this._isEdit) {
+      if (words?.['modal_edit_title']) { return words['modal_edit_title']; }
+      if (entityName) {
+        return this.translate('modal_edit_entity_title').replace('{0}', entityName);
+      }
+      return this.translate('modal_edit_title');
+    }
+
+    if (words?.['modal_view_title']) { return words['modal_view_title']; }
+    if (entityName) {
+      return this.translate('modal_view_entity_title').replace('{0}', entityName);
+    }
     return this.translate('modal_view_title');
   }
 
